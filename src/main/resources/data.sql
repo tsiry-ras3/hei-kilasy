@@ -35,6 +35,11 @@ INSERT INTO submission (id, exercise_id, student_id, content, submitted_at, raw_
 INSERT INTO submission (id, exercise_id, student_id, content, submitted_at, raw_points, feedback, graded_at) VALUES (11, 3, 5, 'SELECT ...', '2026-11-17 18:30:00', 27.5, 'Attention aux jointures externes.', '2026-11-22 10:10:00') ON CONFLICT (exercise_id, student_id) DO NOTHING;
 INSERT INTO submission (id, exercise_id, student_id, content, submitted_at) VALUES (12, 3, 6, 'SELECT ...', '2026-11-17 23:50:00') ON CONFLICT (exercise_id, student_id) DO NOTHING;
 
+-- Late-penalty examples: same raw points, submitted 1, 2, and 5 days after the deadline (15/01/2027)
+INSERT INTO submission (id, exercise_id, student_id, content, submitted_at, raw_points, feedback, graded_at) VALUES (13, 4, 1, 'Exemple de rendu en retard', '2027-01-16 12:00:00', 16, 'Exemple : 1 jour de retard', '2027-01-21 09:00:00') ON CONFLICT (exercise_id, student_id) DO NOTHING;
+INSERT INTO submission (id, exercise_id, student_id, content, submitted_at, raw_points, feedback, graded_at) VALUES (14, 4, 2, 'Exemple de rendu en retard', '2027-01-17 12:00:00', 16, 'Exemple : 2 jours de retard', '2027-01-21 09:05:00') ON CONFLICT (exercise_id, student_id) DO NOTHING;
+INSERT INTO submission (id, exercise_id, student_id, content, submitted_at, raw_points, feedback, graded_at) VALUES (15, 4, 3, 'Exemple de rendu en retard', '2027-01-20 12:00:00', 16, 'Exemple : 5 jours de retard, plafond atteint', '2027-01-21 09:10:00') ON CONFLICT (exercise_id, student_id) DO NOTHING;
+
 -- Realign the sequences after inserting explicit ids
 SELECT setval(pg_get_serial_sequence('teacher', 'id'), (SELECT MAX(id) FROM teacher));
 SELECT setval(pg_get_serial_sequence('student', 'id'), (SELECT MAX(id) FROM student));
