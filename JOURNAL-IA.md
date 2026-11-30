@@ -1,15 +1,33 @@
-## quels sont les fichier a modifier si on met -10% de la note par jour de retard entamé, avec un plafond de −50 %.
-- Bonjour ! Le calcul de la note est réparti à trois endroits :
+# Résumé de la conversation
 
-- SubmissionController.java : calcule et renvoie la note quand une soumission est notée.
-- GradeReport.java : recalcule les notes du relevé étudiant et sa moyenne.
-- CsvExport.java : calcule la note exportée en CSV.
+## Pénalité de retard
 
-Le repérage du retard se fait aussi dans SubmissionController.java. Pour appliquer la règle partout, il faudra calculer les jours entamés après l’échéance, puis réduire la note de 10 % par jour, avec une réduction plafonnée à 50 %. Il faudra harmoniser les trois calculs pour que la note envoyée, le relevé et l’export correspondent.
- 
-## appliquer les changement et ajouter 3 donee de meme note mais different submission pour tester.
--- Late-penalty examples: same raw points, submitted 1, 2, and 5 days after the deadline (15/01/2027)
-INSERT INTO submission (id, exercise_id, student_id, content, submitted_at, raw_points, feedback, graded_at) VALUES (13, 4, 1, 'Exemple de rendu en retard', '2027-01-16 12:00:00', 16, 'Exemple : 1 jour de retard', '2027-01-21 09:00:00') ON CONFLICT (exercise_id, student_id) DO NOTHING;
-INSERT INTO submission (id, exercise_id, student_id, content, submitted_at, raw_points, feedback, graded_at) VALUES (14, 4, 2, 'Exemple de rendu en retard', '2027-01-17 12:00:00', 16, 'Exemple : 2 jours de retard', '2027-01-21 09:05:00') ON CONFLICT (exercise_id, student_id) DO NOTHING;
-INSERT INTO submission (id, exercise_id, student_id, content, submitted_at, raw_points, feedback, graded_at) VALUES (15, 4, 3, 'Exemple de rendu en retard', '2027-01-20 12:00:00', 16, 'Exemple : 5 jours de retard, plafond atteint', '2027-01-21 09:10:00') ON CONFLICT (exercise_id, student_id) DO NOTHING;
+- La note sur 20 perd 10 % de sa valeur initiale par jour calendaire commencé après l’échéance, avec une réduction maximale de 50 % (atteinte après cinq jours).
+- Le calcul commun est dans `src/main/java/hei/school/GradeCalculator.java`.
+- `SubmissionController.java`, `GradeReport.java` et `CsvExport.java` utilisent ce calcul pour garder les notes cohérentes.
+- La règle a été décrite dans le README.
 
+Exemple pour 16 points sur 20 :
+
+| Retard | Note |
+| ---: | ---: |
+| 1 jour | 14,4/20 |
+| 2 jours | 12,8/20 |
+| 5 jours ou plus | 8,0/20 |
+
+Trois soumissions de démonstration avec ces délais ont été ajoutées dans `src/main/resources/data.sql` pour l’exercice 4 (échéance au 15 janvier 2027), avec 16 points chacune.
+
+## Notification SMS simulée
+
+- `SmsSender.java` définit l’interface du fournisseur SMS ; `SimulatedSmsSender.java` écrit le message dans les logs.
+- Après l’envoi de l’email, `SubmissionController.java` tente l’envoi du SMS au numéro de profil. Une exception SMS est interceptée afin de ne pas annuler la publication de la note.
+- Le mode de panne peut être activé avec `--kilasy.sms.simulate-failure=true`.
+- Le test `SubmissionControllerTest.java` simule une panne SMS et vérifie que la note 14,4/20 est quand même renvoyée et que l’email part.
+- `mvn test` a réussi : 1 test, aucune erreur ni échec.
+
+## Démarrage local
+
+- Le port 5432 est occupé par un PostgreSQL local, PID 832, lancé sous l’utilisateur système `postgres`.
+- Docker n’a pas pu publier son PostgreSQL sur ce port ; l’application s’est ensuite connectée au PostgreSQL local et a échoué à cause du mot de passe.
+- La configuration du projet est laissée sur le port 5432 (`compose.yaml` et `application.properties`). L’arrêt direct du processus a été refusé par les permissions.
+- Pour libérer le port, il a été conseillé d’exécuter `sudo systemctl stop postgresql`, puis `docker compose up -d` et `mvn spring-boot:run`. Le démarrage après cet arrêt reste à vérifier.

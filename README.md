@@ -62,7 +62,7 @@ curl -X POST http://localhost:8080/exercises/4/submissions \
   -d '{"studentId": 2, "repoUrl": "https://github.com/bob/reservation-api"}'
 ```
 
-Grade a submission, then check the email received at http://localhost:8025:
+Grade a submission, then check the email received at http://localhost:8025 and the simulated SMS in the application logs:
 
 ```bash
 curl -X PUT http://localhost:8080/submissions/5/grade \
@@ -83,3 +83,4 @@ curl http://localhost:8080/exports/grades.csv
 - A student can only submit once per exercise.
 - A submission sent after the deadline day is marked as late.
 - Points are entered on the exercise's scale (10, 20, 40…) and converted to a grade out of 20.
+- When a grade is published, the student receives an email and a simulated SMS in the application logs. SMS sending can be made to fail for verification with `--kilasy.sms.simulate-failure=true`; this does not prevent the grade from being saved or returned.
